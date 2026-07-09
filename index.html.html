@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Pastel Purple Calculator</title>
+  <meta
+    name="description"
+    content="로컬스토리지에 계산 히스토리가 저장되는 파스텔톤 보라색 계산기입니다."
+  />
+
+  <style>
+    :root {
+      --bg-start: #efe4ff;
+      --bg-end: #fbf6ff;
+
+      --card-bg: rgba(255, 255, 255, 0.76);
+      --display-bg: #fbf7ff;
+
+      --primary: #8f5bd6;
+      --primary-dark: #5f3d8f;
+      --primary-soft: #eadcff;
+      --primary-soft-hover: #dfccff;
+
+      --operator: #d9c2ff;
+      --operator-hover: #cdb0ff;
+
+      --clear: #b993f4;
+      --clear-hover: #aa7eea;
+
+      --equal: #9b6ee8;
+      --equal-hover: #8b5bdc;
+
+      --text-main: #4e316f;
+      --text-sub: #9270c7;
+
+      --border: #eadcff;
+      --shadow: rgba(160, 120, 220, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at top left, #ffffff 0, transparent 34%),
+        linear-gradient(135deg, var(--bg-start), var(--bg-end));
+      color: var(--text-main);
+    }
+
+    .app {
+      width: min(100%, 380px);
+    }
+
+    .calculator {
+      padding: 24px;
+      border-radius: 32px;
+      background: var(--card-bg);
+      box-shadow: 0 20px 50px var(--shadow);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.86);
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      color: var(--primary);
+      font-size: 24px;
+      font-weight: 850;
+      letter-spacing: -0.6px;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .display {
+      width: 100%;
+      height: 90px;
+      margin-bottom: 20px;
+      padding: 18px;
+      border: none;
+      border-radius: 24px;
+      background: var(--display-bg);
+      color: var(--primary-dark);
+      font-size: clamp(28px, 8vw, 36px);
+      font-weight: 800;
+      text-align: right;
+      outline: none;
+      box-shadow: inset 0 4px 12px rgba(170, 135, 230, 0.2);
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      height: 64px;
+      border: none;
+      border-radius: 20px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 16px rgba(160, 120, 220, 0.22);
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: var(--primary-soft-hover);
+    }
+
+    button:active {
+      transform: scale(0.96);
+      box-shadow: 0 4px 10px rgba(160, 120, 220, 0.2);
+    }
+
+    .operator {
+      background: var(--operator);
+      color: #563184;
+    }
+
+    .operator:hover {
+      background: var(--operator-hover);
+    }
+
+    .clear {
+      background: var(--clear);
+      color: #ffffff;
+    }
+
+    .clear:hover {
+      background: var(--clear-hover);
+    }
+
+    .equal {
+      background: var(--equal);
+      color: #ffffff;
+    }
+
+    .equal:hover {
+      background: var(--equal-hover);
+    }
+
+    .zero {
+      grid-column: span 2;
+    }
+
+    .history-box {
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 24px;
+      background: var(--display-bg);
+      box-shadow: inset 0 4px 12px rgba(170, 135, 230, 0.16);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .history-title {
+      color: var(--primary);
+      font-size: 16px;
+      font-weight: 850;
+    }
+
+    .history-clear {
+      width: auto;
+      height: auto;
+      padding: 8px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      background: var(--primary-soft-hover);
+      color: var(--primary-dark);
+      box-shadow: none;
+      white-space: nowrap;
+    }
+
+    .history-clear:hover {
+      background: #d1b8ff;
+      transform: translateY(-1px);
+    }
+
+    .history-list {
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .history-item {
+      width: 100%;
+      height: auto;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: #ffffff;
+      color: var(--primary-dark);
+      cursor: pointer;
+      border: 1px solid var(--border);
+      box-shadow: none;
+      text-align: left;
+    }
+
+    .history-item:hover {
+      background: #f3ebff;
+      transform: none;
+    }
+
+    .history-expression {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+
+    .history-result {
+      font-size: 18px;
+      font-weight: 850;
+      word-break: break-all;
+    }
+
+    .history-empty {
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 14px;
+      padding: 16px 0;
+    }
+
+    .footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 16px;
+      }
+
+      .calculator {
+        padding: 20px;
+        border-radius: 28px;
+      }
+
+      button {
+        height: 58px;
+        border-radius: 18px;
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="calculator" aria-label="파스텔 보라색 계산기">
+      <header class="app-header">
+        <h1 class="title">Pastel Purple Calculator</h1>
+        <p class="subtitle">GitHub + Railway 배포용 단일 HTML 계산기</p>
+      </header>
+
+      <input
+        type="text"
+        class="display"
+        id="display"
+        value="0"
+        readonly
+        aria-label="계산 결과 표시창"
+      />
+
+      <section class="buttons" aria-label="계산기 버튼">
+        <button type="button" class="clear" data-action="clear">C</button>
+        <button type="button" data-action="delete">⌫</button>
+        <button type="button" class="operator" data-value="%">%</button>
+        <button type="button" class="operator" data-value="/">÷</button>
+
+        <button type="button" data-value="7">7</button>
+        <button type="button" data-value="8">8</button>
+        <button type="button" data-value="9">9</button>
+        <button type="button" class="operator" data-value="*">×</button>
+
+        <button type="button" data-value="4">4</button>
+        <button type="button" data-value="5">5</button>
+        <button type="button" data-value="6">6</button>
+        <button type="button" class="operator" data-value="-">−</button>
+
+        <button type="button" data-value="1">1</button>
+        <button type="button" data-value="2">2</button>
+        <button type="button" data-value="3">3</button>
+        <button type="button" class="operator" data-value="+">+</button>
+
+        <button type="button" class="zero" data-value="0">0</button>
+        <button type="button" data-value=".">.</button>
+        <button type="button" class="equal" data-action="calculate">=</button>
+      </section>
+
+      <section class="history-box" aria-label="계산 히스토리">
+        <div class="history-header">
+          <h2 class="history-title">계산 히스토리</h2>
+          <button type="button" class="history-clear" data-action="clear-history">
+            히스토리 삭제
+          </button>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+      </section>
+
+      <p class="footer">saved in localStorage ✦ deployed with Railway</p>
+    </section>
+  </main>
+
+  <script>
+    const display = document.getElementById("display");
+    const historyList = document.getElementById("historyList");
+    const buttons = document.querySelector(".buttons");
+    const historyClearButton = document.querySelector('[data-action="clear-history"]');
+
+    const HISTORY_KEY = "pastelPurpleCalculatorHistory:v1";
+    const operators = ["+", "-", "*", "/", "%"];
+
+    function appendValue(value) {
+      const current = display.value;
+      const lastChar = current[current.length - 1];
+
+      if (current === "0" || current === "Error") {
+        if (operators.includes(value)) return;
+        display.value = value === "." ? "0." : value;
+        return;
+      }
+
+      if (value === "." && isCurrentNumberAlreadyDecimal()) {
+        return;
+      }
+
+      if (operators.includes(lastChar) && operators.includes(value)) {
+        display.value = current.slice(0, -1) + value;
+        return;
+      }
+
+      display.value += value;
+    }
+
+    function isCurrentNumberAlreadyDecimal() {
+      const parts = display.value.split(/[+\-*/%]/);
+      const currentNumber = parts[parts.length - 1];
+      return currentNumber.includes(".");
+    }
+
+    function clearDisplay() {
+      display.value = "0";
+    }
+
+    function deleteLast() {
+      if (display.value.length <= 1 || display.value === "Error") {
+        display.value = "0";
+        return;
+      }
+
+      display.value = display.value.slice(0, -1);
+    }
+
+    function calculate() {
+      try {
+        const expression = display.value;
+        const lastChar = expression[expression.length - 1];
+
+        if (operators.includes(lastChar)) {
+          display.value = "Error";
+          return;
+        }
+
+        const result = Function('"use strict"; return (' + expression + ')')();
+
+        if (!Number.isFinite(result)) {
+          display.value = "Error";
+          return;
+        }
+
+        const formattedResult = Number.isInteger(result)
+          ? result.toString()
+          : parseFloat(result.toFixed(8)).toString();
+
+        display.value = formattedResult;
+        saveHistory(expression, formattedResult);
+      } catch {
+        display.value = "Error";
+      }
+    }
+
+    function getHistory() {
+      try {
+        const savedHistory = localStorage.getItem(HISTORY_KEY);
+        return savedHistory ? JSON.parse(savedHistory) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(expression, result) {
+      const history = getHistory();
+
+      const newHistoryItem = {
+        expression,
+        result,
+        createdAt: new Date().toLocaleString("ko-KR")
+      };
+
+      const limitedHistory = [newHistoryItem, ...history].slice(0, 20);
+
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(limitedHistory));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+      historyList.innerHTML = "";
+
+      if (history.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "history-empty";
+        emptyMessage.textContent = "아직 계산 기록이 없어요.";
+        historyList.appendChild(emptyMessage);
+        return;
+      }
+
+      history.forEach((item) => {
+        const historyItem = document.createElement("button");
+        historyItem.type = "button";
+        historyItem.className = "history-item";
+
+        const expression = document.createElement("p");
+        expression.className = "history-expression";
+        expression.textContent = item.expression;
+
+        const result = document.createElement("p");
+        result.className = "history-result";
+        result.textContent = `= ${item.result}`;
+
+        historyItem.appendChild(expression);
+        historyItem.appendChild(result);
+
+        historyItem.addEventListener("click", () => {
+          display.value = item.result;
+        });
+
+        historyList.appendChild(historyItem);
+      });
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+
+    buttons.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+
+      const value = button.dataset.value;
+      const action = button.dataset.action;
+
+      if (value) appendValue(value);
+      if (action === "clear") clearDisplay();
+      if (action === "delete") deleteLast();
+      if (action === "calculate") calculate();
+    });
+
+    historyClearButton.addEventListener("click", clearHistory);
+
+    document.addEventListener("keydown", (event) => {
+      const key = event.key;
+
+      if (!Number.isNaN(Number(key)) && key !== " ") {
+        appendValue(key);
+        return;
+      }
+
+      if (["+", "-", "*", "/", "%", "."].includes(key)) {
+        appendValue(key);
+        return;
+      }
+
+      if (key === "Enter") {
+        calculate();
+        return;
+      }
+
+      if (key === "Backspace") {
+        deleteLast();
+        return;
+      }
+
+      if (key === "Escape") {
+        clearDisplay();
+      }
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
